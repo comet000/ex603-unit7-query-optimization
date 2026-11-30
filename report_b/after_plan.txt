@@ -1,0 +1,26 @@
+QUERY PLAN
+Nested Loop  (cost=6559.56..6721.67 rows=20 width=50) (actual time=51.468..51.480 rows=20.00 loops=1)
+  Buffers: shared hit=542
+  ->  Limit  (cost=6559.27..6559.32 rows=20 width=36) (actual time=51.197..51.199 rows=20.00 loops=1)
+        Buffers: shared hit=482
+        ->  Sort  (cost=6559.27..6648.46 rows=35674 width=36) (actual time=51.196..51.197 rows=20.00 loops=1)
+              Sort Key: (round(((sum(plays.play_duration_seconds))::numeric / 60.0), 1)) DESC NULLS LAST, plays.user_id
+              Sort Method: top-N heapsort  Memory: 26kB
+              Buffers: shared hit=482
+              ->  HashAggregate  (cost=4985.70..5610.00 rows=35674 width=36) (actual time=42.521..48.490 rows=41767.00 loops=1)
+                    Group Key: plays.user_id
+                    Batches: 1  Memory Usage: 2841kB
+                    Buffers: shared hit=482
+                    ->  Index Only Scan using idx_plays_covering on plays  (cost=0.43..4371.85 rows=122771 width=8) (actual time=1.288..12.403 rows=122930.00 loops=1)
+                          Index Cond: ((played_at >= '2025-12-01 00:00:00'::timestamp without time zone) AND (played_at < '2026-01-01 00:00:00'::timestamp without time zone))
+                          Heap Fetches: 0
+                          Index Searches: 1
+                          Buffers: shared hit=482
+  ->  Index Scan using accounts_pkey on accounts a  (cost=0.29..8.11 rows=1 width=18) (actual time=0.014..0.014 rows=1.00 loops=20)
+        Index Cond: (account_id = plays.user_id)
+        Index Searches: 20
+        Buffers: shared hit=60
+Planning:
+  Buffers: shared hit=4
+Planning Time: 0.222 ms
+Execution Time: 51.659 ms

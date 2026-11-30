@@ -1,0 +1,38 @@
+Recorded intermediate execution plans
+Index states below list the custom indexes on plays; plays_pkey remained in place throughout.
+Plan text is copied from my working output, with SQL comment prefixes and CSV quoting removed.
+
+=== Initial composite index; original SELECT ===
+Indexes present: idx_plays_played_at, idx_plays_user_played
+
+QUERY PLAN
+Limit  (cost=17782.97..17783.02 rows=20 width=158) (actual time=46.636..46.640 rows=20.00 loops=1)
+  Buffers: shared hit=10070
+  ->  Sort  (cost=17782.97..17784.02 rows=420 width=158) (actual time=46.635..46.637 rows=20.00 loops=1)
+        Sort Key: (count(*)) DESC, s.song_id
+        Sort Method: quicksort  Memory: 26kB
+        Buffers: shared hit=10070
+        ->  HashAggregate  (cost=17767.60..17771.80 rows=420 width=158) (actual time=46.592..46.599 rows=27.00 loops=1)
+              Group Key: s.song_id
+              Batches: 1  Memory Usage: 48kB
+              Buffers: shared hit=10070
+              ->  Hash Join  (cost=288.53..17720.28 rows=9463 width=150) (actual time=5.472..43.241 rows=10040.00 loops=1)
+                    Hash Cond: (p.track_id = s.song_id)
+                    Buffers: shared hit=10070
+                    ->  Bitmap Heap Scan on plays p  (cost=269.08..17675.74 rows=9463 width=4) (actual time=5.389..41.085 rows=10040.00 loops=1)
+                          Recheck Cond: ((user_id = 1) AND (played_at >= '2025-01-01 00:00:00'::timestamp without time zone) AND (played_at < '2026-01-01 00:00:00'::timestamp without time zone))
+                          Heap Blocks: exact=10028
+                          Buffers: shared hit=10069
+                          ->  Bitmap Index Scan on idx_plays_user_played  (cost=0.00..266.72 rows=9463 width=0) (actual time=2.458..2.459 rows=10040.00 loops=1)
+                                Index Cond: ((user_id = 1) AND (played_at >= '2025-01-01 00:00:00'::timestamp without time zone) AND (played_at < '2026-01-01 00:00:00'::timestamp without time zone))
+                                Index Searches: 1
+                                Buffers: shared hit=41
+                    ->  Hash  (cost=14.20..14.20 rows=420 width=150) (actual time=0.059..0.059 rows=27.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on songs s  (cost=0.00..14.20 rows=420 width=150) (actual time=0.024..0.030 rows=27.00 loops=1)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=4
+Planning Time: 0.600 ms
+Execution Time: 46.827 ms
